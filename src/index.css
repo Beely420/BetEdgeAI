@@ -1,0 +1,169 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  
+  --color-bg: var(--theme-bg);
+  --color-ink: var(--theme-ink);
+  --color-line: var(--theme-line);
+  --color-accent: #00FF00;
+  --color-accent-dark: #00CC00;
+  --color-dark-bg: var(--theme-dark-bg);
+  --color-dark-card: var(--theme-dark-card);
+  
+  --color-surface-0: var(--theme-surface-0);
+  --color-surface-1: var(--theme-surface-1);
+  --color-surface-2: var(--theme-surface-2);
+  --color-surface-3: var(--theme-surface-3);
+  --color-surface-4: var(--theme-surface-4);
+  --color-surface-5: var(--theme-surface-5);
+  --color-surface-6: var(--theme-surface-6);
+  --color-surface-7: var(--theme-surface-7);
+  
+  --color-primary: var(--theme-text-primary);
+  --color-secondary: var(--theme-text-secondary);
+  --color-tertiary: var(--theme-text-tertiary);
+  --color-quaternary: var(--theme-text-quaternary);
+}
+
+:root {
+  /* Light Theme */
+  --theme-bg: #E4E3E0;
+  --theme-ink: #141414;
+  --theme-line: #141414;
+  --theme-dark-bg: #F9FAFB;
+  --theme-dark-card: #FFFFFF;
+  
+  --theme-surface-0: #F3F4F6;
+  --theme-surface-1: #FFFFFF;
+  --theme-surface-2: #F9FAFB;
+  --theme-surface-3: #E5E7EB;
+  --theme-surface-4: #E5E7EB;
+  --theme-surface-5: #D1D5DB;
+  --theme-surface-6: #9CA3AF;
+  --theme-surface-7: #6B7280;
+  
+  --theme-text-primary: #111827;
+  --theme-text-secondary: #4B5563;
+  --theme-text-tertiary: #6B7280;
+  --theme-text-quaternary: #9CA3AF;
+}
+
+.dark {
+  /* Dark Theme */
+  --theme-bg: #E4E3E0;
+  --theme-ink: #141414;
+  --theme-line: #141414;
+  --theme-dark-bg: #050505;
+  --theme-dark-card: #151619;
+  
+  --theme-surface-0: #050505;
+  --theme-surface-1: #0a0a0a;
+  --theme-surface-2: #111111;
+  --theme-surface-3: #151619;
+  --theme-surface-4: #1a1a1a;
+  --theme-surface-5: #222222;
+  --theme-surface-6: #2a2a2a;
+  --theme-surface-7: #333333;
+  
+  --theme-text-primary: #FFFFFF;
+  --theme-text-secondary: #9CA3AF;
+  --theme-text-tertiary: #6B7280;
+  --theme-text-quaternary: #4B5563;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-dark-bg);
+  color: var(--color-primary);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--theme-surface-7);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--theme-surface-6);
+}
+
+/* Markdown Styles */
+.markdown-body {
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+.markdown-body h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid var(--theme-surface-7);
+  padding-bottom: 0.25rem;
+}
+.markdown-body h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+.markdown-body h3 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+}
+.markdown-body p {
+  margin-bottom: 1rem;
+  color: var(--color-secondary);
+}
+.markdown-body ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin-bottom: 1rem;
+  color: var(--color-secondary);
+}
+.markdown-body ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin-bottom: 1rem;
+  color: var(--color-secondary);
+}
+.markdown-body li {
+  margin-bottom: 0.25rem;
+}
+.markdown-body strong {
+  font-weight: 600;
+  color: var(--color-primary);
+}
+.markdown-body em {
+  font-style: italic;
+}
+.markdown-body blockquote {
+  border-left: 4px solid var(--theme-surface-7);
+  padding-left: 1rem;
+  color: var(--color-tertiary);
+  font-style: italic;
+  margin-bottom: 1rem;
+}
+.markdown-body code {
+  font-family: var(--font-mono);
+  background-color: var(--theme-surface-2);
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.25rem;
+  font-size: 0.875em;
+}
+.markdown-body img {
+  max-width: 35%;
+  height: auto;
+  border-radius: 0.5rem;
+  margin: 1rem 0;
+}

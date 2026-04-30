@@ -1,0 +1,5 @@
+{
+  "name": "BetEdge AI",
+  "description": "A sports betting app to help make informed and statistically probable bets for the NBA using Gemini AI.",
+  "requestFramePermissions": []
+}
