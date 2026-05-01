@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { getESPNSchedule, getESPNRoster, getESPNNews, ESPNOdds, League } from './espn';
+import type { PredictionResult } from './mlModel';
 
 export function logToTerminal(message: string) {
   const event = new CustomEvent('ai-log', { detail: message });
@@ -43,6 +44,7 @@ export interface NBAGame {
   awayTeamLogo?: string;
   detailedOdds?: ESPNOdds;
   league?: League;
+  mlPrediction?: PredictionResult;
 }
 
 function getTargetDateContext() {

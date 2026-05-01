@@ -69,6 +69,7 @@ const getSportForLeague = (league: League) => {
 };
 
 const cache = new Map<string, { data: any, timestamp: number }>();
+const inflight = new Map<string, Promise<any>>();
 
 function getCached<T>(key: string, ttlMs: number): T | null {
   const cached = cache.get(key);
@@ -82,6 +83,16 @@ function setCache(key: string, data: any) {
   cache.set(key, { data, timestamp: Date.now() });
 }
 
+// Deduplicate concurrent identical requests; returns the in-flight promise
+// if one exists, otherwise runs the loader and tracks it.
+function dedupe<T>(key: string, loader: () => Promise<T>): Promise<T> {
+  const existing = inflight.get(key);
+  if (existing) return existing as Promise<T>;
+  const promise = loader().finally(() => { inflight.delete(key); });
+  inflight.set(key, promise);
+  return promise;
+}
+
 export async function getESPNSchedule(league: League = 'nba', forceRefresh: boolean = false): Promise<ESPNEvent[]> {
   const cacheKey = `schedule_${league}`;
   if (!forceRefresh) {
@@ -89,7 +100,8 @@ export async function getESPNSchedule(league: League = 'nba', forceRefresh: bool
     if (cached) return cached;
   }
 
-  try {
+  return dedupe(cacheKey, async () => {
+   try {
     const now = new Date();
     const year = now.getFullYear();
     const month = String(now.getMonth() + 1).padStart(2, '0');
@@ -168,10 +180,11 @@ export async function getESPNSchedule(league: League = 'nba', forceRefresh: bool
     
     setCache(cacheKey, events);
     return events;
-  } catch (e) {
+   } catch (e) {
     console.error("Failed to fetch ESPN schedule", e);
     return [];
-  }
+   }
+  });
 }
 
 export async function getESPNRoster(teamId: string, league: League = 'nba', forceRefresh: boolean = false): Promise<string[]> {
@@ -181,22 +194,24 @@ export async function getESPNRoster(teamId: string, league: League = 'nba', forc
     if (cached) return cached;
   }
 
-  try {
-    const sport = getSportForLeague(league);
-    const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${sport}/${league}/teams/${teamId}/roster?_=${Date.now()}`, {
-      cache: 'no-store'
-    });
-    const data = await res.json();
-    
-    if (!data.athletes) return [];
-    
-    const roster = data.athletes.map((a: any) => a.fullName || a.displayName || a.items?.[0]?.fullName).filter(Boolean);
-    setCache(cacheKey, roster);
-    return roster;
-  } catch (e) {
-    console.error(`Failed to fetch ESPN roster for team ${teamId}`, e);
-    return [];
-  }
+  return dedupe(cacheKey, async () => {
+    try {
+      const sport = getSportForLeague(league);
+      const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${sport}/${league}/teams/${teamId}/roster?_=${Date.now()}`, {
+        cache: 'no-store'
+      });
+      const data = await res.json();
+
+      if (!data.athletes) return [];
+
+      const roster = data.athletes.map((a: any) => a.fullName || a.displayName || a.items?.[0]?.fullName).filter(Boolean);
+      setCache(cacheKey, roster);
+      return roster;
+    } catch (e) {
+      console.error(`Failed to fetch ESPN roster for team ${teamId}`, e);
+      return [];
+    }
+  });
 }
 
 export async function getESPNNews(league: League = 'nba', forceRefresh: boolean = false): Promise<any[]> {
@@ -206,19 +221,21 @@ export async function getESPNNews(league: League = 'nba', forceRefresh: boolean 
     if (cached) return cached;
   }
 
-  try {
-    const sport = getSportForLeague(league);
-    const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${sport}/${league}/news?_=${Date.now()}`, { 
-      cache: 'no-store'
-    });
-    const data = await res.json();
-    const articles = data.articles || [];
-    setCache(cacheKey, articles);
-    return articles;
-  } catch (e) {
-    console.error("Failed to fetch ESPN news", e);
-    return [];
-  }
+  return dedupe(cacheKey, async () => {
+    try {
+      const sport = getSportForLeague(league);
+      const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${sport}/${league}/news?_=${Date.now()}`, {
+        cache: 'no-store'
+      });
+      const data = await res.json();
+      const articles = data.articles || [];
+      setCache(cacheKey, articles);
+      return articles;
+    } catch (e) {
+      console.error("Failed to fetch ESPN news", e);
+      return [];
+    }
+  });
 }
 
 export async function getESPNStandings(league: League = 'nba', forceRefresh: boolean = false): Promise<{ name: string; standings: ESPNStanding[] }[]> {
@@ -228,7 +245,8 @@ export async function getESPNStandings(league: League = 'nba', forceRefresh: boo
     if (cached) return cached;
   }
 
-  try {
+  return dedupe(cacheKey, async () => {
+   try {
     const sport = getSportForLeague(league);
     const res = await fetch(`https://site.api.espn.com/apis/v2/sports/${sport}/${league}/standings?_=${Date.now()}`, { 
       cache: 'no-store'
@@ -271,10 +289,11 @@ export async function getESPNStandings(league: League = 'nba', forceRefresh: boo
     
     setCache(cacheKey, standingsData);
     return standingsData;
-  } catch (e) {
+   } catch (e) {
     console.error("Failed to fetch ESPN standings", e);
     return [];
-  }
+   }
+  });
 }
 
 export async function getESPNTeamStats(teamId: string, league: League = 'nba'): Promise<any> {
@@ -282,16 +301,18 @@ export async function getESPNTeamStats(teamId: string, league: League = 'nba'): 
   const cached = getCached<any>(cacheKey, 24 * 60 * 60 * 1000); // 24 hours
   if (cached) return cached;
 
-  try {
-    const sport = getSportForLeague(league);
-    const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${sport}/${league}/teams/${teamId}/statistics?_=${Date.now()}`, {
-      cache: 'no-store'
-    });
-    const data = await res.json();
-    setCache(cacheKey, data);
-    return data;
-  } catch (e) {
-    console.error(`Failed to fetch ESPN team stats for ${teamId}`, e);
-    return null;
-  }
+  return dedupe(cacheKey, async () => {
+    try {
+      const sport = getSportForLeague(league);
+      const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${sport}/${league}/teams/${teamId}/statistics?_=${Date.now()}`, {
+        cache: 'no-store'
+      });
+      const data = await res.json();
+      setCache(cacheKey, data);
+      return data;
+    } catch (e) {
+      console.error(`Failed to fetch ESPN team stats for ${teamId}`, e);
+      return null;
+    }
+  });
 }
