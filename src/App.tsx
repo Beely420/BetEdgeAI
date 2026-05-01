@@ -7,13 +7,48 @@ import Markdown from 'react-markdown';
 import { cn } from './lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 
+// Hoisted at module scope so they don't recreate per render.
+const LEAGUE_ACCENT_COLORS: Record<string, { accent: string; dark: string }> = {
+  nhl: { accent: '#00FFFF', dark: '#00CCCC' },
+  mlb: { accent: '#3b82f6', dark: '#2563eb' },
+  'mens-college-basketball': { accent: '#f97316', dark: '#ea580c' },
+  nfl: { accent: '#ff5722', dark: '#e64a19' },
+  'college-football': { accent: '#ef4444', dark: '#dc2626' },
+  wnba: { accent: '#f43f5e', dark: '#e11d48' },
+  'eng.1': { accent: '#8b5cf6', dark: '#7c3aed' },
+  'usa.1': { accent: '#10b981', dark: '#059669' },
+  atp: { accent: '#eab308', dark: '#ca8a04' },
+  pga: { accent: '#22c55e', dark: '#16a34a' },
+  ufc: { accent: '#ef4444', dark: '#dc2626' },
+  nba: { accent: '#00FF00', dark: '#00CC00' },
+};
+
+const LEAGUE_DISPLAY_NAMES: Record<League, string> = {
+  nba: 'NBA', nhl: 'NHL', mlb: 'MLB', nfl: 'NFL', 'college-football': 'NCAAF',
+  'mens-college-basketball': 'NCAAB', wnba: 'WNBA', 'eng.1': 'EPL', 'usa.1': 'MLS',
+  atp: 'ATP', pga: 'PGA', ufc: 'UFC',
+};
+
+const NEWS_CATEGORIES = ['News & Injuries', 'Injuries Only', 'Lineup Changes', 'Rumors'] as const;
+
+const getLeagueDisplayName = (l: League) => LEAGUE_DISPLAY_NAMES[l] || 'NCAA';
+
+const getLeagueEntityName = (l: League, plural = true) => {
+  if (l === 'atp') return plural ? 'players' : 'player';
+  if (l === 'pga') return plural ? 'golfers' : 'golfer';
+  if (l === 'ufc') return plural ? 'fighters' : 'fighter';
+  return plural ? 'teams' : 'team';
+};
+
 function CustomMarkdown({ children, components = {}, ...props }: any) {
   const mergedComponents = React.useMemo(() => ({
     img: ({ node, ...imgProps }: any) => (
-      <img 
-        {...imgProps} 
-        className="w-1/2 h-auto rounded-lg my-4 border border-surface-4" 
-        referrerPolicy="no-referrer" 
+      <img
+        {...imgProps}
+        loading="lazy"
+        decoding="async"
+        className="w-1/2 h-auto rounded-lg my-4 border border-surface-4"
+        referrerPolicy="no-referrer"
       />
     ),
     ...components
@@ -173,7 +208,7 @@ function Terminal({ isOpen, onClose }: { isOpen: boolean, onClose: () => void })
           <TerminalIcon className="w-4 h-4" />
           <span>AI_Terminal</span>
         </div>
-        <button onClick={onClose} className="text-tertiary hover:text-primary">
+        <button onClick={onClose} aria-label="Close terminal" className="text-tertiary hover:text-primary">
           <X className="w-4 h-4" />
         </button>
       </div>
@@ -219,43 +254,9 @@ export default function App() {
   }, [bets]);
 
   useEffect(() => {
-    if (league === 'nhl') {
-      document.documentElement.style.setProperty('--color-accent', '#00FFFF');
-      document.documentElement.style.setProperty('--color-accent-dark', '#00CCCC');
-    } else if (league === 'mlb') {
-      document.documentElement.style.setProperty('--color-accent', '#3b82f6'); // Blue
-      document.documentElement.style.setProperty('--color-accent-dark', '#2563eb');
-    } else if (league === 'mens-college-basketball') {
-      document.documentElement.style.setProperty('--color-accent', '#f97316'); // Orange
-      document.documentElement.style.setProperty('--color-accent-dark', '#ea580c');
-    } else if (league === 'nfl') {
-      document.documentElement.style.setProperty('--color-accent', '#ff5722'); // Deep Orange
-      document.documentElement.style.setProperty('--color-accent-dark', '#e64a19');
-    } else if (league === 'college-football') {
-      document.documentElement.style.setProperty('--color-accent', '#ef4444'); // Red
-      document.documentElement.style.setProperty('--color-accent-dark', '#dc2626');
-    } else if (league === 'wnba') {
-      document.documentElement.style.setProperty('--color-accent', '#f43f5e'); // Rose
-      document.documentElement.style.setProperty('--color-accent-dark', '#e11d48');
-    } else if (league === 'eng.1') {
-      document.documentElement.style.setProperty('--color-accent', '#8b5cf6'); // Purple
-      document.documentElement.style.setProperty('--color-accent-dark', '#7c3aed');
-    } else if (league === 'usa.1') {
-      document.documentElement.style.setProperty('--color-accent', '#10b981'); // Emerald
-      document.documentElement.style.setProperty('--color-accent-dark', '#059669');
-    } else if (league === 'atp') {
-      document.documentElement.style.setProperty('--color-accent', '#eab308'); // Yellow
-      document.documentElement.style.setProperty('--color-accent-dark', '#ca8a04');
-    } else if (league === 'pga') {
-      document.documentElement.style.setProperty('--color-accent', '#22c55e'); // Green
-      document.documentElement.style.setProperty('--color-accent-dark', '#16a34a');
-    } else if (league === 'ufc') {
-      document.documentElement.style.setProperty('--color-accent', '#ef4444'); // Red
-      document.documentElement.style.setProperty('--color-accent-dark', '#dc2626');
-    } else {
-      document.documentElement.style.setProperty('--color-accent', '#00FF00'); // Green (NBA)
-      document.documentElement.style.setProperty('--color-accent-dark', '#00CC00');
-    }
+    const colors = LEAGUE_ACCENT_COLORS[league] || LEAGUE_ACCENT_COLORS.nba;
+    document.documentElement.style.setProperty('--color-accent', colors.accent);
+    document.documentElement.style.setProperty('--color-accent-dark', colors.dark);
   }, [league]);
 
   const handleQuickAdd = React.useCallback((bet: string) => {
@@ -277,7 +278,7 @@ export default function App() {
           <TrendingUp className="w-5 h-5" />
           <h1 className="font-bold text-lg tracking-tight">BetEdge AI</h1>
         </div>
-        <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-2 text-secondary hover:text-primary">
+        <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} aria-label={isSidebarOpen ? 'Close menu' : 'Open menu'} className="p-2 text-secondary hover:text-primary">
           {isSidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
       </div>
@@ -499,7 +500,7 @@ export default function App() {
   );
 }
 
-function MLPredictionView({ prediction, homeTeam, awayTeam }: { prediction?: PredictionResult, homeTeam: string, awayTeam: string }) {
+const MLPredictionView = React.memo(function MLPredictionView({ prediction, homeTeam, awayTeam }: { prediction?: PredictionResult, homeTeam: string, awayTeam: string }) {
   if (!prediction) return null;
 
   return (
@@ -580,9 +581,9 @@ function MLPredictionView({ prediction, homeTeam, awayTeam }: { prediction?: Pre
       </div>
     </div>
   );
-}
+});
 
-function LiveOddsTracker({ odds }: { odds?: ESPNOdds }) {
+const LiveOddsTracker = React.memo(function LiveOddsTracker({ odds }: { odds?: ESPNOdds }) {
   if (!odds) return null;
 
   const renderLineMovement = (open?: string, close?: string, label?: string) => {
@@ -642,7 +643,7 @@ function LiveOddsTracker({ odds }: { odds?: ESPNOdds }) {
       </div>
     </div>
   );
-}
+});
 
 const TodaysGamesView = React.memo(function TodaysGamesView({ bets, setBets, league, isActive }: { bets: string[], setBets: React.Dispatch<React.SetStateAction<string[]>>, league: League, isActive: boolean }) {
   const [games, setGames] = useState<NBAGame[]>([]);
@@ -689,37 +690,42 @@ const TodaysGamesView = React.memo(function TodaysGamesView({ bets, setBets, lea
     return () => clearInterval(intervalId);
   }, [league, isActive]);
 
-  const handleSelectGame = async (game: NBAGame) => {
+  const handleSelectGame = React.useCallback(async (game: NBAGame) => {
     setSelectedGame(game);
     setAnalysis('');
     setGameDetails('');
     setHomeRoster([]);
     setAwayRoster([]);
     setLoadingDetails(true);
+
+    // Fire all four requests in parallel; resolve the prediction independently
+    // so the UI can hydrate the ML widget the moment it's ready, without
+    // blocking the rest of the game details panel.
+    const predictionPromise = predictGameOutcome({
+      id: game.homeTeamId || '0',
+      name: `${game.awayTeam} @ ${game.homeTeam}`,
+      date: new Date().toISOString(),
+      homeTeam: { id: game.homeTeamId || '0', name: game.homeTeam, homeAway: 'home' },
+      awayTeam: { id: game.awayTeamId || '0', name: game.awayTeam, homeAway: 'away' },
+      odds: game.detailedOdds
+    }, league);
+
+    const detailsPromise = getGameDetails(game.homeTeam, game.awayTeam, game.homeTeamId, game.awayTeamId, game.detailedOdds, league);
+    const homeRosterPromise = game.homeTeamId ? getESPNRoster(game.homeTeamId, league) : Promise.resolve([]);
+    const awayRosterPromise = game.awayTeamId ? getESPNRoster(game.awayTeamId, league) : Promise.resolve([]);
+
+    predictionPromise.then(prediction => {
+      setSelectedGame(prev => (prev && prev.homeTeamId === game.homeTeamId && prev.awayTeamId === game.awayTeamId)
+        ? { ...prev, mlPrediction: prediction }
+        : prev);
+    }).catch(console.error);
+
     try {
-      const predictionPromise = predictGameOutcome({
-        id: game.homeTeamId || '0',
-        name: `${game.awayTeam} @ ${game.homeTeam}`,
-        date: new Date().toISOString(),
-        homeTeam: { id: game.homeTeamId || '0', name: game.homeTeam, homeAway: 'home' },
-        awayTeam: { id: game.awayTeamId || '0', name: game.awayTeam, homeAway: 'away' },
-        odds: game.detailedOdds
-      }, league);
-
-      const detailsPromise = getGameDetails(game.homeTeam, game.awayTeam, game.homeTeamId, game.awayTeamId, game.detailedOdds, league);
-      const homeRosterPromise = game.homeTeamId ? getESPNRoster(game.homeTeamId, league) : Promise.resolve([]);
-      const awayRosterPromise = game.awayTeamId ? getESPNRoster(game.awayTeamId, league) : Promise.resolve([]);
-
-      predictionPromise.then(prediction => {
-        setSelectedGame(prev => prev ? { ...prev, mlPrediction: prediction } : null);
-      }).catch(console.error);
-
       const [details, home, away] = await Promise.all([
         detailsPromise,
         homeRosterPromise,
-        awayRosterPromise
+        awayRosterPromise,
       ]);
-      
       setGameDetails(details);
       setHomeRoster(home);
       setAwayRoster(away);
@@ -728,7 +734,7 @@ const TodaysGamesView = React.memo(function TodaysGamesView({ bets, setBets, lea
     } finally {
       setLoadingDetails(false);
     }
-  };
+  }, [league]);
 
   const handleAnalyze = async (game: NBAGame) => {
     setSelectedGame(game);
@@ -906,13 +912,13 @@ const TodaysGamesView = React.memo(function TodaysGamesView({ bets, setBets, lea
                   <div className="flex items-center justify-end gap-3">
                     <div className="text-right font-semibold text-lg group-hover:text-primary transition-colors">{game.awayTeam}</div>
                     {game.awayTeamLogo && (
-                      <img src={game.awayTeamLogo} alt={game.awayTeam} className="w-8 h-8 object-contain" referrerPolicy="no-referrer" />
+                      <img src={game.awayTeamLogo} alt={game.awayTeam} loading="lazy" decoding="async" className="w-8 h-8 object-contain" referrerPolicy="no-referrer" />
                     )}
                   </div>
                   <div className="text-xs text-quaternary font-mono">@</div>
                   <div className="flex items-center justify-start gap-3">
                     {game.homeTeamLogo && (
-                      <img src={game.homeTeamLogo} alt={game.homeTeam} className="w-8 h-8 object-contain" referrerPolicy="no-referrer" />
+                      <img src={game.homeTeamLogo} alt={game.homeTeam} loading="lazy" decoding="async" className="w-8 h-8 object-contain" referrerPolicy="no-referrer" />
                     )}
                     <div className="text-left font-semibold text-lg group-hover:text-primary transition-colors">{game.homeTeam}</div>
                   </div>
@@ -995,27 +1001,11 @@ const CustomMatchupView = React.memo(function CustomMatchupView({ bets, setBets,
     }
   };
 
-  const getLeagueDisplayName = (l: League) => {
-    const map: Record<League, string> = {
-      nba: 'NBA', nhl: 'NHL', mlb: 'MLB', nfl: 'NFL', 'college-football': 'NCAAF',
-      'mens-college-basketball': 'NCAAB', wnba: 'WNBA', 'eng.1': 'EPL', 'usa.1': 'MLS',
-      atp: 'ATP', pga: 'PGA', ufc: 'UFC'
-    };
-    return map[l] || 'NCAA';
-  };
-
-  const getLeagueEntityName = (l: League) => {
-    if (l === 'atp') return 'players';
-    if (l === 'pga') return 'golfers';
-    if (l === 'ufc') return 'fighters';
-    return 'teams';
-  };
-
   return (
     <div className="max-w-4xl mx-auto">
       <div className="mb-8">
         <h2 className="text-3xl font-bold tracking-tight mb-2">Custom Matchup</h2>
-        <p className="text-secondary">Enter any two {getLeagueDisplayName(league)} {getLeagueEntityName(league)} to generate a predictive betting analysis.</p>
+        <p className="text-secondary">Enter any two {getLeagueDisplayName(league)} {getLeagueEntityName(league, true)} to generate a predictive betting analysis.</p>
       </div>
 
       <form onSubmit={handleAnalyze} className="bg-surface-1 border border-surface-4 rounded-xl p-6 mb-8 flex items-end gap-4">
@@ -1191,8 +1181,6 @@ const NewsView = React.memo(function NewsView({ league, isActive }: { league: Le
     }
   }, [league, category, isActive]);
 
-  const categories = ['News & Injuries', 'Injuries Only', 'Lineup Changes', 'Rumors'];
-
   return (
     <div className="max-w-4xl mx-auto">
       <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -1214,7 +1202,7 @@ const NewsView = React.memo(function NewsView({ league, isActive }: { league: Le
       </div>
 
       <div className="flex overflow-x-auto pb-4 mb-4 gap-2 scrollbar-hide">
-        {categories.map((cat) => (
+        {NEWS_CATEGORIES.map((cat) => (
           <button
             key={cat}
             onClick={() => setCategory(cat)}
@@ -1313,29 +1301,13 @@ const StandingsView = React.memo(function StandingsView({ league, isActive }: { 
     );
   }
 
-  const getLeagueDisplayName = (l: League) => {
-    const map: Record<League, string> = {
-      nba: 'NBA', nhl: 'NHL', mlb: 'MLB', nfl: 'NFL', 'college-football': 'NCAAF',
-      'mens-college-basketball': 'NCAAB', wnba: 'WNBA', 'eng.1': 'EPL', 'usa.1': 'MLS',
-      atp: 'ATP', pga: 'PGA', ufc: 'UFC'
-    };
-    return map[l] || 'NCAA';
-  };
-
-  const getLeagueEntityName = (l: League) => {
-    if (l === 'atp') return 'player';
-    if (l === 'pga') return 'golfer';
-    if (l === 'ufc') return 'fighter';
-    return 'team';
-  };
-
   return (
     <div className="flex-1 overflow-y-auto p-4 md:p-8 bg-surface-0">
       <div className="max-w-6xl mx-auto space-y-8">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-2xl font-bold tracking-tight uppercase">Current Standings</h2>
-            <p className="text-secondary text-sm mt-1">Real-time {getLeagueDisplayName(league)} {getLeagueEntityName(league)} standings</p>
+            <p className="text-secondary text-sm mt-1">Real-time {getLeagueDisplayName(league)} {getLeagueEntityName(league, false)} standings</p>
           </div>
           <button 
             onClick={() => fetchStandings(true)}
@@ -1377,7 +1349,7 @@ const StandingsView = React.memo(function StandingsView({ league, isActive }: { 
                         <tr key={team.team.id} className="hover:bg-surface-2 transition-colors">
                           <td className="px-4 py-3 font-medium text-primary flex items-center gap-3">
                             <span className="text-tertiary font-mono text-xs w-4">{tIdx + 1}</span>
-                            {team.team.logo && <img src={team.team.logo} alt={team.team.name} className="w-6 h-6 object-contain" referrerPolicy="no-referrer" />}
+                            {team.team.logo && <img src={team.team.logo} alt={team.team.name} loading="lazy" decoding="async" className="w-6 h-6 object-contain" referrerPolicy="no-referrer" />}
                             <span className="truncate max-w-[120px] md:max-w-[200px]">{team.team.displayName}</span>
                           </td>
                           <td className="px-4 py-3 text-right font-mono">{team.stats.wins}-{team.stats.losses}</td>
